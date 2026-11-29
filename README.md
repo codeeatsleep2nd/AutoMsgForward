@@ -20,6 +20,8 @@ or to get the texts from a second SIM or a spare phone you leave at home.
 - **Self-healing:** a check every 15 minutes restarts forwarding if the phone killed the app,
   and forwards any texts that arrived while it was down.
 - **Complete:** long texts that arrive in several parts are joined back into one email.
+- **5G messages / RCS (optional):** messages that aren't SMS, such as 5G消息 and RCS chat, can be forwarded
+  from the Messages app's notifications once you allow notification access. Their emails say *Message from* instead of *SMS from*.
 - **No duplicates:** a text the system delivers twice is only emailed once.
 - **Secure:** your Gmail app password is encrypted with a key held in the Android Keystore. Mail goes over TLS to `smtp.gmail.com`.
 - **No servers:** the app talks only to Gmail. There is no backend, account or analytics.
@@ -75,6 +77,14 @@ You're done. The card at the top always shows the account's state:
 
 To use a different account or app password, tap **Change**. Changing either resets the card to *Saved, not verified yet*.
 The **Last activity** line at the bottom shows the result of the most recent forward.
+
+**Optional: 5G messages / RCS.** Some messages in the Messages app aren't SMS (for example 5G消息 from
+services such as 百度, or RCS chat), and Android never hands them to other apps. To forward them too, tap
+**Allow notification access** in the *Also forward 5G messages / RCS* card and turn the app on. The app then
+reads the Messages app's notifications and forwards those messages; texts that also arrive as SMS are
+still emailed only once. If Android says it's a *restricted setting*, open **App info → ⋮ → Allow restricted
+settings** and try again. Only messages that show a notification are forwarded this way.
+
 A silent **Forwarding texts to Gmail** notification stays in the notification shade while forwarding is on.
 It keeps the app running so the phone keeps delivering texts to it; you can collapse it, but don't block it.
 
@@ -134,7 +144,7 @@ are forwarded by the inbox catch-up once the app starts.
 | Status says "Queued … sends when the phone is online" | The phone has no internet. Turn on Wi-Fi or mobile data; the queued texts are sent automatically. |
 | Texts are only forwarded when I open the app, or when the screen is on | The phone is pausing the app in the background. Follow every step in [Let it run in the background](#3-let-it-run-in-the-background-required-on-most-phones), especially **Auto launch**, and don't swipe the app away. |
 | Status says "Retrying" | The phone has no internet, or Gmail is unreachable. It will retry on its own. |
-| Some messages never arrive | RCS / chat messages (the "Chat" feature in Google Messages) are not SMS and are not forwarded. |
+| Some messages never arrive | They're probably 5G messages or RCS chat, which aren't SMS. Allow notification access (see *Optional: 5G messages / RCS* above). |
 
 To stop forwarding, turn off the **Forwarding** switch, or uninstall the app.
 If you no longer use the app, also revoke its app password at <https://myaccount.google.com/apppasswords>.
@@ -148,7 +158,11 @@ If you no longer use the app, also revoke its app password at <https://myaccount
   it can't be recovered.
 - When you first grant SMS access, only texts that arrive from then on are forwarded, not your old messages.
 - Very long texts are cut off at 2,500 characters.
-- Only SMS is forwarded. MMS (pictures) and RCS chat messages are not.
+- MMS (pictures) are not forwarded. 5G messages and RCS chat are forwarded only with notification access,
+  and only their text as shown in the notification. Messages that arrive silently, or whose notification is
+  turned off or shows only "1 new message", can't be read. Messages from before you allowed notification
+  access aren't forwarded. Some phones on Android 15+ hide notifications that contain a verification code
+  from other apps, so 5G-message verification codes can't be forwarded there.
 
 ## Build from source
 
@@ -194,7 +208,10 @@ SMS_RECEIVED broadcast ──► SmsReceiver ──► ForwardWorker (WorkManage
 | `mail/ForwardWorker.kt` | Background job: builds the email, sends it, retries on failure |
 | `mail/GmailSender.kt` | SMTP client (JavaMail for Android) |
 | `mail/EmailContent.kt` | Formats the subject and body |
+| `notify/MessageNotificationListener.kt` | Reads the Messages app's notifications to forward 5G messages / RCS |
+| `notify/MessageMatch.kt` | Recognises a message that arrived both as SMS and as a notification, so it's emailed once |
 | `data/SettingsRepository.kt` | Stores settings; the app password is encrypted via `SecretCipher.kt` |
 | `data/AccountStatus.kt` | Decides what the account card shows, from the saved account and the last Gmail login result |
 | `ui/SettingsScreen.kt` | The settings screen (Jetpack Compose) |
 | `ui/AccountCard.kt` | The account status card at the top of the screen |
+| `ui/ChatMessagesSection.kt` | The card that asks for notification access |

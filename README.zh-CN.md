@@ -20,6 +20,8 @@
   通知栏会显示一条静默通知 *Forwarding texts to Gmail*。
 - **自动恢复：** 每 15 分钟检查一次，如果应用被系统杀掉，会重新开始转发，并补发期间收到的短信。
 - **完整：** 分成多段送达的长短信会重新拼接成一封邮件。
+- **5G 消息 / RCS（可选）：** 允许通知使用权后，5G消息、RCS 聊天等非短信消息也可以从信息应用的通知中转发。
+  这类邮件的标题以 *Message from* 开头，而不是 *SMS from*。
 - **不重复：** 系统重复投递的同一条短信只会发送一次邮件。
 - **安全：** Gmail 应用专用密码使用 Android Keystore 中的密钥加密保存。邮件通过 TLS 发送到 `smtp.gmail.com`。
 - **无服务器：** 应用只与 Gmail 通信，没有后端、账号或统计分析。
@@ -75,6 +77,13 @@ Your verification code is 482913. Do not share it.
 
 要更换账号或应用专用密码，点击 **Change**。更改任意一项都会让卡片回到 *Saved, not verified yet*。
 底部的 **Last activity** 显示最近一次转发的结果。
+
+**可选：5G 消息 / RCS。** 信息应用中的有些消息不是短信（例如百度等服务发送的 5G消息，或 RCS 聊天），
+Android 不会把它们交给其他应用。如果也想转发这些消息，请在 *Also forward 5G messages / RCS* 卡片中点击
+**Allow notification access**，并为本应用打开通知使用权。之后应用会读取信息应用的通知并转发这些消息；
+同时以短信形式到达的消息仍然只发送一次。如果系统提示这是*受限设置*，请打开 **应用信息 → ⋮ → 允许受限制的设置**
+后再试。只有显示了通知的消息才能这样转发。
+
 转发开启期间，通知栏会一直有一条静默的 **Forwarding texts to Gmail** 通知。
 它让应用保持运行，系统才会继续把短信交给应用；你可以把它折叠，但不要屏蔽它。
 
@@ -132,7 +141,7 @@ Your verification code is 482913. Do not share it.
 | 状态显示 "Queued … sends when the phone is online" | 手机没有网络。打开 Wi-Fi 或移动数据后，排队的短信会自动发送。 |
 | 只有打开应用或亮屏时短信才被转发 | 手机在后台暂停了应用。请完成 [允许后台运行](#3-允许后台运行大多数手机都需要) 中的每一步，尤其是 **自启动**，并且不要划掉应用。 |
 | 状态显示 "Retrying" | 手机没有网络，或无法连接 Gmail。应用会自动重试。 |
-| 部分消息始终没有收到 | RCS / 聊天消息（Google Messages 中的"聊天"功能）不是短信，不会被转发。 |
+| 部分消息始终没有收到 | 它们很可能是 5G 消息或 RCS 聊天，不是短信。请允许通知使用权（见上文 *可选：5G 消息 / RCS*）。 |
 
 要停止转发，关闭 **Forwarding** 开关，或卸载应用。
 如果不再使用本应用，也请在 <https://myaccount.google.com/apppasswords> 撤销它的应用专用密码。
@@ -144,7 +153,9 @@ Your verification code is 482913. Do not share it.
   如果这类短信在应用未运行时到达，就无法找回。
 - 首次授予短信权限后，只会转发此后收到的短信，不会转发旧短信。
 - 超长短信会在 2,500 个字符处截断。
-- 只转发短信（SMS）。彩信（图片）和 RCS 聊天消息不会被转发。
+- 彩信（图片）不会被转发。5G 消息和 RCS 聊天只有在允许通知使用权后才会转发，且只转发通知中显示的文字。
+  静默到达、关闭了通知或通知只显示"1 条新消息"的消息无法读取。允许通知使用权之前收到的消息不会被转发。
+  部分 Android 15 及以上的手机会对其他应用隐藏含验证码的通知内容，这类 5G 消息验证码无法转发。
 
 ## 从源码构建
 
@@ -190,7 +201,10 @@ SMS_RECEIVED 广播 ──► SmsReceiver ──► ForwardWorker (WorkManager) 
 | `mail/ForwardWorker.kt` | 后台任务：生成邮件、发送，失败时重试 |
 | `mail/GmailSender.kt` | SMTP 客户端（JavaMail for Android） |
 | `mail/EmailContent.kt` | 生成邮件主题和正文 |
+| `notify/MessageNotificationListener.kt` | 读取信息应用的通知，用于转发 5G 消息 / RCS |
+| `notify/MessageMatch.kt` | 识别同时以短信和通知形式到达的同一条消息，确保只发送一次 |
 | `data/SettingsRepository.kt` | 保存设置；应用专用密码通过 `SecretCipher.kt` 加密 |
 | `data/AccountStatus.kt` | 根据已保存的账号和最近一次 Gmail 登录结果，决定账号卡片显示的内容 |
 | `ui/SettingsScreen.kt` | 设置界面（Jetpack Compose） |
 | `ui/AccountCard.kt` | 界面顶部的账号状态卡片 |
+| `ui/ChatMessagesSection.kt` | 请求通知使用权的卡片 |

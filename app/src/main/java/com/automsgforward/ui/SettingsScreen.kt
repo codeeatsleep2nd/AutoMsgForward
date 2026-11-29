@@ -56,6 +56,8 @@ fun SettingsScreen(
     isBatteryUnrestricted: Boolean,
     onRequestBatteryExemption: () -> Unit,
     onOpenAppSettings: () -> Unit,
+    hasNotificationAccess: Boolean,
+    onOpenNotificationAccess: () -> Unit,
     onSettingsSaved: () -> Unit,
 ) {
     var saved by remember { mutableStateOf(repository.load()) }
@@ -150,6 +152,8 @@ fun SettingsScreen(
             feedback?.let {
                 Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
             }
+
+            ChatMessagesSection(hasNotificationAccess, onOpenNotificationAccess)
 
             Spacer(Modifier.padding(top = 8.dp))
             Text("Last activity", style = MaterialTheme.typography.titleSmall)

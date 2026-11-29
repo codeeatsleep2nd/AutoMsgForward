@@ -42,7 +42,7 @@ class CatchUpTest {
 
         val plan = planCatchUp(rows, watermarkMillis = 1_000, alreadyForwarded = done)
 
-        assertEquals(emptyList<IncomingSms>(), plan.toForward)
+        assertEquals(emptyList<InboxRow>(), plan.toForward)
         assertEquals(2_000, plan.newWatermarkMillis)
     }
 
@@ -50,7 +50,7 @@ class CatchUpTest {
     fun `keeps watermark when nothing is new`() {
         val plan = planCatchUp(emptyList(), watermarkMillis = 5_000, alreadyForwarded = emptySet())
 
-        assertEquals(emptyList<IncomingSms>(), plan.toForward)
+        assertEquals(emptyList<InboxRow>(), plan.toForward)
         assertEquals(5_000, plan.newWatermarkMillis)
     }
 

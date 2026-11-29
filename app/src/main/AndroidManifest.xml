@@ -50,6 +50,18 @@
             </intent-filter>
         </receiver>
 
+        <!-- Reads the Messages app's notifications to forward 5G messages / RCS, which aren't SMS.
+             Only active once the user grants notification access. -->
+        <service
+            android:name=".notify.MessageNotificationListener"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
         <service
             android:name=".service.KeepAliveService"
             android:exported="false"

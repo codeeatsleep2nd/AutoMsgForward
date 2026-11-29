@@ -44,7 +44,9 @@ object InboxCatchUp {
             .getOrNull() ?: return
 
         val plan = planCatchUp(rows, watermark, repo.forwardedKeys())
-        plan.toForward.forEach { ForwardWorker.enqueue(context, it) }
+        plan.toForward.forEach {
+            ForwardWorker.enqueue(context, it.toIncomingSms(), arrivedAtMillis = it.receivedMillis)
+        }
         repo.setCatchUpWatermark(plan.newWatermarkMillis)
         if (plan.toForward.isNotEmpty()) {
             Log.i(TAG, "Queued ${plan.toForward.size} missed text(s) for forwarding")

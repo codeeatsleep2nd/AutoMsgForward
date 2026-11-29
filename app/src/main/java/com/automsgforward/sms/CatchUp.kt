@@ -22,7 +22,7 @@ fun forwardKey(sms: IncomingSms): String =
     "${sms.sender}|${sms.timestampMillis / 1000}|${sms.body.hashCode()}"
 
 data class CatchUpPlan(
-    val toForward: List<IncomingSms>,
+    val toForward: List<InboxRow>,
     val newWatermarkMillis: Long,
 )
 
@@ -37,7 +37,7 @@ fun planCatchUp(
 ): CatchUpPlan {
     val newRows = rows.filter { it.receivedMillis > watermarkMillis }.sortedBy { it.receivedMillis }
     return CatchUpPlan(
-        toForward = newRows.map { it.toIncomingSms() }.filter { forwardKey(it) !in alreadyForwarded },
+        toForward = newRows.filter { forwardKey(it.toIncomingSms()) !in alreadyForwarded },
         newWatermarkMillis = newRows.maxOfOrNull { it.receivedMillis } ?: watermarkMillis,
     )
 }

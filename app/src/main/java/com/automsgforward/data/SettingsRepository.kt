@@ -3,6 +3,11 @@ package com.automsgforward.data
 import android.content.Context
 import android.content.SharedPreferences
 import android.util.Log
+import androidx.core.content.edit
+import com.automsgforward.notify.SeenMessage
+import com.automsgforward.notify.decodeSeen
+import com.automsgforward.notify.encodeSeen
+import com.automsgforward.notify.pruneSeen
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -55,6 +60,23 @@ class SettingsRepository(context: Context) {
         prefs.edit().putString(KEY_FORWARDED, updated.joinToString(KEY_SEPARATOR)).commit()
     }
 
+    /** Recent messages from either source, used to email a message only once. See [SeenMessage]. */
+    fun seenMessages(): List<SeenMessage> = decodeSeen(prefs.getString(KEY_SEEN, null).orEmpty())
+
+    @Synchronized
+    fun recordSeen(message: SeenMessage) {
+        val updated = pruneSeen(seenMessages() + message, nowMillis = System.currentTimeMillis())
+        prefs.edit { putString(KEY_SEEN, encodeSeen(updated)) }
+    }
+
+    /** When the app first could read notifications, or null if it never could. */
+    fun listeningSince(): Long? = prefs.getLong(KEY_LISTENING_SINCE, 0).takeIf { it > 0 }
+
+    @Synchronized
+    fun markListeningIfFirst(nowMillis: Long) {
+        if (listeningSince() == null) prefs.edit { putLong(KEY_LISTENING_SINCE, nowMillis) }
+    }
+
     fun statusFlow(): Flow<String> =
         observe(setOf(KEY_STATUS)) { prefs.getString(KEY_STATUS, NO_STATUS) ?: NO_STATUS }
 
@@ -103,6 +125,8 @@ class SettingsRepository(context: Context) {
         const val KEY_FORWARDED = "forwarded_keys"
         const val KEY_SEPARATOR = "\n"
         const val MAX_FORWARDED_KEYS = 300
+        const val KEY_SEEN = "seen_messages"
+        const val KEY_LISTENING_SINCE = "listening_since"
         const val KEY_CHECK_FINGERPRINT = "login_check_fingerprint"
         const val KEY_CHECK_AT = "login_check_at"
         const val KEY_CHECK_OK = "login_check_ok"

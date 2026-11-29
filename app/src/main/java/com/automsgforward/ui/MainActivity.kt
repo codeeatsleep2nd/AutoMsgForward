@@ -15,12 +15,14 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.mutableStateOf
 import androidx.core.content.ContextCompat
 import com.automsgforward.data.SettingsRepository
+import com.automsgforward.notify.MessageNotificationListener
 import com.automsgforward.service.KeepAliveService
 
 class MainActivity : ComponentActivity() {
 
     private val hasSmsPermission = mutableStateOf(false)
     private val isBatteryUnrestricted = mutableStateOf(true)
+    private val hasNotificationAccess = mutableStateOf(false)
 
     private val requestSmsPermission =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
@@ -41,6 +43,8 @@ class MainActivity : ComponentActivity() {
                     isBatteryUnrestricted = isBatteryUnrestricted.value,
                     onRequestBatteryExemption = ::requestBatteryExemption,
                     onOpenAppSettings = ::openAppSettings,
+                    hasNotificationAccess = hasNotificationAccess.value,
+                    onOpenNotificationAccess = ::openNotificationAccess,
                     onSettingsSaved = { KeepAliveService.sync(this) },
                 )
             }
@@ -59,6 +63,7 @@ class MainActivity : ComponentActivity() {
         }
         isBatteryUnrestricted.value =
             getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)
+        hasNotificationAccess.value = MessageNotificationListener.hasAccess(this)
     }
 
     @Suppress("BatteryLife") // Sideloaded app whose core function needs background delivery.
@@ -68,6 +73,22 @@ class MainActivity : ComponentActivity() {
             Uri.parse("package:$packageName"),
         )
         runCatching { startActivity(intent) }.onFailure { openAppSettings() }
+    }
+
+    /** Opens this app's notification-access switch, or the list of apps on older Android. */
+    private fun openNotificationAccess() {
+        val detail = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS).putExtra(
+                Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME,
+                MessageNotificationListener.component(this).flattenToString(),
+            )
+        } else {
+            null
+        }
+        val list = Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+        runCatching { startActivity(detail ?: list) }
+            .recoverCatching { startActivity(list) }
+            .onFailure { openAppSettings() }
     }
 
     private fun openAppSettings() {
